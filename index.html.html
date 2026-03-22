@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#10B981">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Kas Mahasiswa">
+    <link id="manifest-link" rel="manifest" href="">
+    
+    <title>Buku Kas Mahasiswa</title>
+    <style>
+        /* Desain UI */
+        :root {
+            --bg-main: #F3F4F6;
+            --white: #FFFFFF;
+            --text-dark: #1F2937;
+            --text-gray: #6B7280;
+            --green: #10B981;
+            --red: #EF4444;
+            --border: #E5E7EB;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background-color: #D1D5DB; margin: 0; display: flex; justify-content: center; }
+
+        .app-container {
+            width: 100%; max-width: 480px; background-color: var(--bg-main);
+            min-height: 100vh; position: relative; overflow-x: hidden;
+        }
+
+        /* Beranda */
+        .header { padding: 20px; background: var(--white); border-bottom: 1px solid var(--border); }
+        .greeting { font-size: 16px; color: var(--text-gray); }
+        .balance-label { font-size: 18px; margin-top: 15px; font-weight: bold;}
+        .balance-amount { font-size: 38px; font-weight: bold; color: var(--text-dark); margin: 5px 0 15px 0; }
+        
+        .summary-box { display: flex; gap: 10px; margin-bottom: 10px; }
+        .sum-item { flex: 1; padding: 12px; border-radius: 10px; background: var(--bg-main); }
+        .sum-label { font-size: 14px; color: var(--text-gray); display: block; }
+        .sum-val { font-size: 16px; font-weight: bold; }
+        .text-green { color: var(--green); }
+        .text-red { color: var(--red); }
+
+        /* Tombol Utama */
+        .action-area { padding: 20px; display: flex; gap: 15px; }
+        .btn-main {
+            flex: 1; padding: 20px 10px; border: none; border-radius: 16px;
+            font-size: 18px; font-weight: bold; color: white; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .btn-in { background-color: var(--green); }
+        .btn-out { background-color: var(--red); }
+        .icon-large { font-size: 32px; }
+
+        /* Riwayat */
+        .history-area { padding: 0 20px 20px 20px; }
+        .history-title { font-size: 18px; font-weight: bold; margin-bottom: 15px; }
+        .history-list { list-style: none; padding: 0; margin: 0; }
+        .history-item {
+            background: var(--white); padding: 15px; border-radius: 12px;
+            margin-bottom: 10px; display: flex; justify-content: space-between;
+            align-items: center; border: 1px solid var(--border);
+        }
+        .hist-info { display: flex; align-items: center; gap: 15px; }
+        .hist-icon { font-size: 24px; }
+        .hist-desc { font-size: 16px; font-weight: bold; }
+        .hist-date { font-size: 12px; color: var(--text-gray); }
+        
+        .hist-right { display: flex; align-items: center; gap: 10px; }
+        .hist-amount { font-size: 18px; font-weight: bold; }
+        .btn-delete {
+            background: none; border: none; color: var(--text-gray); 
+            font-size: 18px; cursor: pointer; padding: 5px;
+            border-radius: 5px; transition: 0.2s;
+        }
+        .btn-delete:hover { background-color: #FEE2E2; color: var(--red); }
+
+        /* Modal / Form Input */
+        .modal {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-main); z-index: 10; flex-direction: column;
+        }
+        .modal-header { padding: 20px; background: var(--white); display: flex; align-items: center; font-size: 20px; font-weight: bold; }
+        .btn-back { background: none; border: none; font-size: 24px; margin-right: 15px; cursor: pointer; }
+        
+        .modal-content { padding: 20px; flex: 1; overflow-y: auto; }
+        .input-label { font-size: 18px; font-weight: bold; margin-bottom: 10px; display: block; }
+        
+        .amount-input {
+            width: 100%; padding: 15px; font-size: 32px; font-weight: bold; text-align: right;
+            border: 2px solid var(--border); border-radius: 12px; margin-bottom: 25px;
+        }
+
+        .category-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 30px; }
+        .cat-btn {
+            background: var(--white); border: 2px solid var(--border); padding: 15px;
+            border-radius: 12px; font-size: 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+        }
+        .cat-btn.selected { border-color: var(--text-dark); background: #E5E7EB; font-weight: bold; }
+
+        .btn-save {
+            width: 100%; padding: 20px; font-size: 20px; font-weight: bold; color: white;
+            border: none; border-radius: 16px; cursor: pointer;
+        }
+        .btn-save-in { background-color: var(--green); }
+        .btn-save-out { background-color: var(--red); }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div id="page-home">
+        <div class="header">
+            <div class="greeting">Buku Kas Mahasiswa 🎓</div>
+            <div class="balance-label">Sisa uang saat ini:</div>
+            <div class="balance-amount" id="txt-balance">Rp 0</div>
+            
+            <div class="summary-box">
+                <div class="sum-item">
+                    <span class="sum-label">Pemasukan</span>
+                    <span class="sum-val text-green" id="txt-income">Rp 0</span>
+                </div>
+                <div class="sum-item">
+                    <span class="sum-label">Pengeluaran</span>
+                    <span class="sum-val text-red" id="txt-expense">Rp 0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="action-area">
+            <button class="btn-main btn-in" onclick="openForm('masuk')">
+                <span class="icon-large">➕</span> Dapet Uang
+            </button>
+            <button class="btn-main btn-out" onclick="openForm('keluar')">
+                <span class="icon-large">➖</span> Keluar Uang
+            </button>
+        </div>
+
+        <div class="history-area">
+            <div class="history-title">Riwayat Terakhir</div>
+            <ul class="history-list" id="history-list">
+            </ul>
+        </div>
+    </div>
+
+    <div id="page-form" class="modal">
+        <div class="modal-header">
+            <button class="btn-back" onclick="closeForm()">⬅️</button>
+            <span id="form-title">Catat Uang</span>
+        </div>
+        <div class="modal-content">
+            <label class="input-label">1. Nominalnya berapa?</label>
+            <input type="number" id="input-amount" class="amount-input" inputmode="numeric" placeholder="0">
+
+            <label class="input-label">2. Kategori pengeluaran/pemasukan?</label>
+            <div class="category-grid" id="category-container">
+            </div>
+
+            <button id="btn-save-data" class="btn-save" onclick="saveData()">Simpan Catatan</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- PENGATURAN DATA ---
+    let transactions = JSON.parse(localStorage.getItem('dataKas')) || [];
+    let currentType = '';
+    let selectedCategory = '';
+
+    // Kategori disesuaikan untuk mahasiswa
+    const categories = {
+        masuk: [
+            { id: 'Uang Bulanan', icon: '💌' }, { id: 'Gaji/Part-time', icon: '💻' },
+            { id: 'Beasiswa', icon: '🎓' }, { id: 'Project/Lomba', icon: '🏆' },
+            { id: 'Dikasih Orang', icon: '🎁' }, { id: 'Lainnya', icon: '💵' }
+        ],
+        keluar: [
+            { id: 'Makan/Minum', icon: '🍜' }, { id: 'Transport/Ojol', icon: '🛵' },
+            { id: 'Tugas/Print', icon: '📚' }, { id: 'Nongkrong', icon: '☕' },
+            { id: 'Kosan/Listrik', icon: '🏠' }, { id: 'Kuota/Langganan', icon: '📱' },
+            { id: 'Skincare/Belanja', icon: '🛍️' }, { id: 'Lainnya', icon: '💸' }
+        ]
+    };
+
+    function formatRupiah(angka) {
+        return "Rp " + angka.toLocaleString('id-ID');
+    }
+
+    function updateDashboard() {
+        let totalIncome = 0;
+        let totalExpense = 0;
+        let historyHTML = '';
+
+        const reversedData = [...transactions].reverse();
+        
+        if(reversedData.length === 0) {
+            historyHTML = '<div style="text-align:center; color:gray; padding:20px;">Belum ada catatan. Yuk catat keuanganmu!</div>';
+        }
+
+        reversedData.forEach((trx, index) => {
+            if (trx.type === 'masuk') totalIncome += trx.amount;
+            if (trx.type === 'keluar') totalExpense += trx.amount;
+
+            if(index < 10) {
+                const isMasuk = trx.type === 'masuk';
+                historyHTML += `
+                    <li class="history-item">
+                        <div class="hist-info">
+                            <span class="hist-icon">${trx.icon}</span>
+                            <div>
+                                <div class="hist-desc">${trx.category}</div>
+                                <div class="hist-date">${trx.date}</div>
+                            </div>
+                        </div>
+                        <div class="hist-right">
+                            <div class="hist-amount ${isMasuk ? 'text-green' : 'text-red'}">
+                                ${isMasuk ? '+' : '-'}${formatRupiah(trx.amount)}
+                            </div>
+                            <button class="btn-delete" onclick="deleteData(${trx.id})" title="Hapus catatan">🗑️</button>
+                        </div>
+                    </li>
+                `;
+            }
+        });
+
+        const balance = totalIncome - totalExpense;
+
+        document.getElementById('txt-balance').innerText = formatRupiah(balance);
+        document.getElementById('txt-income').innerText = formatRupiah(totalIncome);
+        document.getElementById('txt-expense').innerText = formatRupiah(totalExpense);
+        document.getElementById('history-list').innerHTML = historyHTML;
+    }
+
+    // --- FUNGSI HAPUS DATA ---
+    function deleteData(id) {
+        if(confirm("Yakin mau menghapus catatan ini?")) {
+            transactions = transactions.filter(trx => trx.id !== id);
+            localStorage.setItem('dataKas', JSON.stringify(transactions));
+            updateDashboard();
+        }
+    }
+
+    function openForm(type) {
+        currentType = type;
+        selectedCategory = ''; 
+        document.getElementById('input-amount').value = ''; 
+
+        const formTitle = document.getElementById('form-title');
+        const btnSave = document.getElementById('btn-save-data');
+        const catContainer = document.getElementById('category-container');
+
+        if (type === 'masuk') {
+            formTitle.innerText = "Dapet Uang";
+            btnSave.className = "btn-save btn-save-in";
+        } else {
+            formTitle.innerText = "Keluar Uang";
+            btnSave.className = "btn-save btn-save-out";
+        }
+
+        catContainer.innerHTML = '';
+        categories[type].forEach(cat => {
+            const btn = document.createElement('button');
+            btn.className = 'cat-btn';
+            btn.innerHTML = `<span style="font-size:28px">${cat.icon}</span><span>${cat.id}</span>`;
+            btn.onclick = () => selectCategory(btn, cat.id, cat.icon);
+            catContainer.appendChild(btn);
+        });
+
+        document.getElementById('page-form').style.display = 'flex';
+        document.getElementById('page-home').style.display = 'none';
+    }
+
+    function closeForm() {
+        document.getElementById('page-form').style.display = 'none';
+        document.getElementById('page-home').style.display = 'block';
+    }
+
+    function selectCategory(btnElement, categoryName, categoryIcon) {
+        const allBtns = document.querySelectorAll('.cat-btn');
+        allBtns.forEach(b => b.classList.remove('selected'));
+        btnElement.classList.add('selected');
+        selectedCategory = { name: categoryName, icon: categoryIcon };
+    }
+
+    function saveData() {
+        const amountStr = document.getElementById('input-amount').value;
+        const amount = parseInt(amountStr);
+
+        if (!amount || amount <= 0) {
+            alert("Isi nominal uangnya dulu ya!");
+            return;
+        }
+        if (!selectedCategory) {
+            alert("Pilih dulu kategorinya buat apa.");
+            return;
+        }
+
+        const today = new Date();
+        const dateStr = today.getDate() + '/' + (today.getMonth()+1) + '/' + today.getFullYear();
+
+        const newRecord = {
+            id: Date.now(),
+            type: currentType,
+            amount: amount,
+            category: selectedCategory.name,
+            icon: selectedCategory.icon,
+            date: dateStr
+        };
+
+        transactions.push(newRecord);
+        localStorage.setItem('dataKas', JSON.stringify(transactions));
+        
+        updateDashboard();
+        closeForm();
+    }
+
+    updateDashboard();
+
+    // --- SCRIPT UNTUK PWA (AGAR BISA DI-INSTALL KE HOMESCREEN) ---
+    // Membuat file manifest virtual tanpa perlu file eksternal
+    const manifestData = {
+        name: "Buku Kas Mahasiswa",
+        short_name: "Kas Mahasiswa",
+        start_url: location.href,
+        display: "standalone",
+        background_color: "#F3F4F6",
+        theme_color: "#10B981",
+        icons: [{
+            src: "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>",
+            sizes: "192x192",
+            type: "image/svg+xml"
+        }]
+    };
+    
+    const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/json' });
+    document.getElementById('manifest-link').href = URL.createObjectURL(manifestBlob);
+
+    // Membuat service worker virtual untuk caching minimal
+    const swCode = `
+        self.addEventListener('install', e => e.waitUntil(self.skipWaiting()));
+        self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+        self.addEventListener('fetch', e => {});
+    `;
+    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+    
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register(URL.createObjectURL(swBlob))
+            .catch(err => console.log('Service Worker tidak dapat di-load:', err));
+        });
+    }
+
+</script>
+</body>
+</html>
